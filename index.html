@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12100f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; connect-src https:; form-action 'none'; base-uri 'none'">
+<title>小助 · 你的私人助理</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#12100f; --card:#1c1917; --card2:#242019; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --fg:#f5f1ea; --mu:#a29a8f; --dim:#6b635a;
+  --ac:#ff9a5c; --ac2:#ff7a45; --ok:#5fd39b; --warn:#fbbf24; --red:#fb7185; --sky:#7dd3fc;
+}
+html,body{height:100%;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{display:flex;flex-direction:column;overflow:hidden}
+.app{flex:1;display:flex;flex-direction:column;max-width:600px;width:100%;margin:0 auto;min-height:0;position:relative}
+
+/* 顶栏 */
+.top{display:flex;align-items:center;gap:10px;padding:12px 15px 10px;flex:0 0 auto;
+  background:linear-gradient(180deg,rgba(18,16,15,.98),rgba(18,16,15,.9));border-bottom:1px solid var(--line)}
+.ava{width:38px;height:38px;border-radius:13px;flex:0 0 auto;overflow:hidden;
+  background:linear-gradient(140deg,#ff9a5c,#ff6b35);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(255,122,69,.28)}
+.ava svg{width:22px;height:22px}
+.who{flex:1;min-width:0}
+.who b{font-size:14.5px;font-weight:650;display:block;line-height:1.3}
+.who span{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px;margin-top:1px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--ok);display:inline-block}
+.dot.off{background:var(--dim)}
+.dot.ai{background:var(--sky)}
+.topbtn{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--mu);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.topbtn:active{transform:scale(.94)}
+.topbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 主体 */
+.view{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;-webkit-overflow-scrolling:touch}
+.view::-webkit-scrollbar{width:0}
+
+/* 聊天 */
+.chat{padding:15px 15px 8px;display:flex;flex-direction:column;gap:11px}
+.msg{display:flex;gap:9px;align-items:flex-end;max-width:100%}
+.msg.me{flex-direction:row-reverse}
+.msg .ic{width:27px;height:27px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,#ff9a5c,#ff6b35);overflow:hidden}
+.msg .ic svg{width:15px;height:15px}
+.msg.me .ic{background:rgba(255,255,255,.09);color:var(--mu)}
+.bub{max-width:78%;padding:9px 12px;border-radius:15px;font-size:14px;line-height:1.55;word-break:break-word;
+  background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.me .bub{background:linear-gradient(135deg,#ff9a5c,#ff7a45);border:0;color:#20140c;font-weight:500;border-bottom-left-radius:15px;border-bottom-right-radius:5px}
+.bub b{font-weight:650;color:#ffd0b0}
+.msg.me .bub b{color:#4a2410}
+.bub code{background:rgba(255,255,255,.09);padding:1px 5px;border-radius:5px;font-size:12.5px;font-family:ui-monospace,monospace}
+.bub .sm{font-size:10.5px;color:var(--dim);margin-top:4px}
+.msg.me .bub .sm{color:rgba(32,20,12,.55)}
+.typing{display:flex;gap:4px;padding:13px 15px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--mu);animation:tp 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+/* 卡片 */
+.mcard{background:var(--card2);border:1px solid var(--line2);border-radius:11px;padding:9px 11px;margin-top:8px;font-size:12.8px}
+.mcard .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.mcard .row span:last-child{color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mcard .hd{font-size:11px;color:var(--dim);letter-spacing:.4px;margin-bottom:4px}
+.mcard .bar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}
+.mcard .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ok));border-radius:99px}
+
+/* 快捷 */
+.quick{display:flex;gap:6px;overflow-x:auto;padding:4px 15px 10px;scrollbar-width:none;flex:0 0 auto}
+.quick::-webkit-scrollbar{display:none}
+.qb{flex:0 0 auto;font-size:12.2px;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);color:var(--mu);cursor:pointer;white-space:nowrap}
+.qb:active{background:rgba(255,154,92,.14);color:#ffc9a8;border-color:rgba(255,154,92,.4)}
+
+/* 输入 */
+.inbar{flex:0 0 auto;padding:8px 15px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
+  background:rgba(18,16,15,.96);backdrop-filter:blur(12px);display:flex;gap:8px;align-items:flex-end}
+.inbar textarea{flex:1;resize:none;background:var(--card);border:1px solid var(--line2);border-radius:14px;
+  color:var(--fg);font-size:14.2px;font-family:inherit;padding:10px 13px;outline:0;max-height:110px;line-height:1.45;transition:.16s}
+.inbar textarea:focus{border-color:rgba(255,154,92,.45);box-shadow:0 0 0 3px rgba(255,154,92,.08)}
+.inbar textarea::placeholder{color:var(--dim)}
+.send{width:40px;height:40px;border-radius:13px;border:0;background:linear-gradient(135deg,var(--ac),var(--ac2));
+  color:#20140c;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+.send:active{transform:scale(.93)}
+.send svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.send:disabled{opacity:.35}
+
+/* 列表页 */
+.pad{padding:14px 15px 30px}
+.sec{margin-bottom:18px}
+.sech{display:flex;align-items:center;gap:7px;margin:0 2px 9px;font-size:11.5px;color:var(--dim);letter-spacing:.5px}
+.sech i{width:3px;height:11px;border-radius:2px;background:var(--ac);display:block}
+.sech .r{margin-left:auto;font-size:11px;color:var(--dim)}
+
+.ti{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:11px 12px;margin-bottom:7px}
+.ti .ck{width:19px;height:19px;border-radius:6px;border:1.6px solid var(--line2);flex:0 0 auto;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ti .ck svg{width:11px;height:11px;stroke:#12100f;stroke-width:2.8;fill:none;stroke-linecap:round;opacity:0}
+.ti.done .ck{background:var(--ok);border-color:var(--ok)}
+.ti.done .ck svg{opacity:1}
+.ti.done .tt{text-decoration:line-through;color:var(--dim)}
+.ti .bd{flex:1;min-width:0}
+.ti .tt{font-size:14px;line-height:1.4;word-break:break-word}
+.ti .mm{font-size:11px;color:var(--dim);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap}
+.ti .mm em{font-style:normal;color:var(--ac);opacity:.9}
+.ti .x{color:var(--dim);cursor:pointer;padding:2px 4px;font-size:15px;line-height:1}
+
+.empty{text-align:center;padding:34px 20px;color:var(--dim);font-size:12.8px;line-height:1.8}
+
+.addbar{display:flex;align-items:center;gap:7px;padding:11px 13px;border-radius:12px;margin-bottom:9px;
+  border:1px dashed rgba(255,154,92,.32);color:var(--ac);font-size:13px;cursor:pointer;background:rgba(255,154,92,.045)}
+.addbar:active{background:rgba(255,154,92,.1)}
+.addbar svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.addbar input{flex:1;background:none;border:0;outline:0;color:var(--fg);font-size:13.5px;font-family:inherit}
+.addbar input::placeholder{color:var(--dim)}
+
+/* 账单 */
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 14px}
+.sum small{font-size:10.5px;color:var(--dim);display:block;margin-bottom:3px}
+.sum b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:650}
+.sum b.out{color:var(--red)} .sum b.in{color:var(--ok)}
+.li{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .dt{font-size:10.5px;color:var(--dim);margin-left:6px}
+.li .amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.li .amt.out{color:var(--red)} .li .amt.in{color:var(--ok)}
+.li .x{color:var(--dim);cursor:pointer;padding:0 3px}
+
+/* 我的 */
+.set{background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-bottom:14px}
+.srow{display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+.srow:last-child{border-bottom:0}
+.srow .lb{flex:1;color:var(--mu);font-size:12.8px}
+.srow input[type=text],.srow input[type=password]{background:rgba(255,255,255,.05);border:1px solid var(--line2);
+  border-radius:8px;color:var(--fg);font-size:13px;font-family:inherit;padding:7px 10px;outline:0;width:190px;text-align:right}
+.srow button{background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--fg);border-radius:8px;
+  padding:6px 11px;font-size:12.2px;font-family:inherit;cursor:pointer}
+.srow button.dg{color:var(--red);border-color:rgba(251,113,133,.3);background:rgba(251,113,133,.09)}
+.sw{width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;flex:0 0 auto;transition:.2s}
+.sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.sw.on i{left:21px}
+
+.note{font-size:11.5px;color:var(--dim);line-height:1.7;padding:0 3px 8px}
+
+.toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,12px);background:rgba(36,32,25,.98);
+  border:1px solid var(--line2);color:var(--fg);font-size:12.5px;padding:9px 16px;border-radius:11px;
+  opacity:0;pointer-events:none;transition:.22s;z-index:90;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 底部 tab */
+.tabs{flex:0 0 auto;display:flex;border-top:1px solid var(--line);background:rgba(18,16,15,.98);
+  padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;cursor:pointer;
+  color:var(--dim);font-size:10px;transition:.15s}
+.tab.on{color:var(--ac)}
+.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top">
+    <div class="ava">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#20140c" stroke-width="1.8" stroke-linecap="round">
+        <circle cx="12" cy="12" r="8.2"/><circle cx="9.2" cy="10.6" r=".9" fill="#20140c" stroke="none"/>
+        <circle cx="14.8" cy="10.6" r=".9" fill="#20140c" stroke="none"/>
+        <path d="M9.2 14.6c.9 1.1 2 1.6 2.8 1.6s1.9-.5 2.8-1.6"/>
+      </svg>
+    </div>
+    <div class="who">
+      <b id="topName">小助</b>
+      <span><i class="dot" id="topDot"></i><em id="topState" style="font-style:normal">本地模式 · 不联网</em></span>
+    </div>
+    <button class="topbtn" id="btnReset" title="新对话">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8"/><path d="M4 4v4h4"/></svg>
+    </button>
+  </div>
+
+  <div class="view" id="view"></div>
+
+  <div class="quick" id="quick"></div>
+
+  <div class="inbar" id="inbar">
+    <textarea id="inp" rows="1" placeholder="跟小助说点什么…" enterkeyhint="send"></textarea>
+    <button class="send" id="btnSend" aria-label="发送">
+      <svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 8 6 8z"/></svg>
+    </button>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ymd(new Date());
+const addDays = (base, n) => { const d = new Date(base + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+
+const K = { msgs:'as.msgs.v1', todos:'as.todos.v1', notes:'as.notes.v1', ledger:'as.ledger.v1',
+  cfg:'as.cfg.v1', me:'as.me.v1', tab:'as.tab.v1' };
+
+function ld(k, def){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } }
+function sv(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('本地存储已满'); } }
+
+let MSGS   = ld(K.msgs, []);
+let TODOS  = ld(K.todos, []);
+let NOTES  = ld(K.notes, []);
+let LEDGER = ld(K.ledger, []);
+let CFG    = Object.assign({ ai:{ on:false, base:'https://api.deepseek.com', key:'', model:'deepseek-chat' } }, ld(K.cfg, {}));
+let ME     = Object.assign({ name:'', city:'' }, ld(K.me, {}));
+let TAB    = 'chat';
+let BUSY   = false;
+
+function toast(m){
+  const t = $('toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 1700);
+}
+
+const AVATAR = '<svg viewBox="0 0 24 24" fill="none" stroke="#20140c" stroke-width="1.8" stroke-linecap="round">' +
+  '<circle cx="12" cy="12" r="8.2"/><circle cx="9.2" cy="10.6" r=".9" fill="#20140c" stroke="none"/>' +
+  '<circle cx="14.8" cy="10.6" r=".9" fill="#20140c" stroke="none"/>' +
+  '<path d="M9.2 14.6c.9 1.1 2 1.6 2.8 1.6s1.9-.5 2.8-1.6"/></svg>';
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* 把 **粗体** 和 `代码` 转成 HTML */
+function rich(s){
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
+/* 小卡片 HTML */
+function cardHTML(c){
+  if(!c) return '';
+  if(c.type === 'list'){
+    if(!c.items.length) return '<div class="mcard"><div class="hd">' + esc(c.title) + '</div>没有</div>';
+    return '<div class="mcard"><div class="hd">' + esc(c.title) + '</div>' +
+      c.items.map(i => '<div class="row"><span>' + esc(i[0]) + '</span><span>' + esc(i[1]) + '</span></div>').join('') +
+      '</div>';
+  }
+  if(c.type === 'money'){
+    const pct = c.budget ? Math.min(100, Math.round(c.out / c.budget * 100)) : 0;
+    return '<div class="mcard"><div class="hd">' + esc(c.title) + '</div>' +
+      '<div class="row"><span>支出</span><span style="color:#fb7185">¥' + c.out.toFixed(2) + '</span></div>' +
+      (c.in ? '<div class="row"><span>收入</span><span style="color:#5fd39b">¥' + c.in.toFixed(2) + '</span></div>' : '') +
+      (c.budget ? '<div class="bar"><i style="width:' + pct + '%"></i></div><div class="row" style="margin-top:5px"><span>预算使用</span><span>' + pct + '%</span></div>' : '') +
+      '</div>';
+  }
+  return '';
+}
+
+/* ---------- 数据操作 ---------- */
+function addTodo(title, due, time){
+  const t = { id: uid(), title, due: due || '', time: time || '', done: false, doneAt: 0, created: Date.now() };
+  TODOS.push(t); sv(K.todos, TODOS);
+  return t;
+}
+function addNote(text){
+  const n = { id: uid(), text, ts: Date.now() };
+  NOTES.unshift(n); if(NOTES.length > 500) NOTES.pop();
+  sv(K.notes, NOTES); return n;
+}
+function addMoney(kind, amount, name){
+  const e = { id: uid(), kind, amount, name: name || '未命名', ts: Date.now() };
+  LEDGER.unshift(e); if(LEDGER.length > 2000) LEDGER.pop();
+  sv(K.ledger, LEDGER); return e;
+}
+function moneyOf(from, to){
+  let out = 0, inn = 0;
+  LEDGER.forEach(e => {
+    if(e.ts >= from && e.ts < to){ if(e.kind === 'out') out += e.amount; else inn += e.amount; }
+  });
+  return { out, inn };
+}
+const startOfDay = (base) => new Date((base || today()) + 'T00:00:00').getTime();
+const startOfMonth = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
+const openTodos = () => TODOS.filter(t => !t.done);
+const todayTodos = () => TODOS.filter(t => !t.done && (!t.due || t.due <= today()));
+function dueLabel(due){
+  if(!due) return '';
+  if(due === today()) return '今天';
+  if(due === addDays(today(), 1)) return '明天';
+  if(due === addDays(today(), 2)) return '后天';
+  if(due < today()) return '逾期 ' + due.slice(5).replace('-', '/');
+  return due.slice(5).replace('-', '/');
+}
+
+/* ---------- 时间解析 ---------- */
+function parseWhen(s){
+  let due = '', time = '';
+  const mt = s.match(/(\d{1,2})[:：点](\d{2})?/);
+  if(mt){ time = pad(Math.min(23, +mt[1])) + ':' + pad(Math.min(59, +(mt[2] || 0))); }
+  if(/今天|今晚|今日/.test(s)) due = today();
+  else if(/明天|明日/.test(s)) due = addDays(today(), 1);
+  else if(/后天/.test(s)) due = addDays(today(), 2);
+  return { due, time };
+}
+
+/* ---------- 本地对话引擎 ---------- */
+function engine(raw){
+  const s = raw.trim();
+  const low = s.toLowerCase();
+
+  /* 记账：花了 30 买咖啡 */
+  let m = s.match(/(?:花了|花费|支出|付了|消费)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:元|块)?\s*(.*)/);
+  if(m){
+    const amt = parseFloat(m[1]);
+    const name = (m[2] || '').replace(/^[，,。\s]+/, '').trim() || '日常支出';
+    addMoney('out', amt, name);
+    const day = moneyOf(startOfDay(), startOfDay() + 86400000);
+    return { text:'记上了：**' + name + '** ¥' + amt.toFixed(2) + '\n今天一共花了 **¥' + day.out.toFixed(2) + '**。', card:{ type:'money', title:'今日', out:day.out, in:day.inn } };
+  }
+  /* 收入 */
+  m = s.match(/(?:收入|进账|赚了|收到)\s*([0-9]+(?:\.[0-9]+)?)\s*(?:元|块)?\s*(.*)/);
+  if(m){
+    const amt = parseFloat(m[1]);
+    const name = (m[2] || '').replace(/^[，,。\s]+/, '').trim() || '收入';
+    addMoney('in', amt, name);
+    return { text:'记上了收入 **¥' + amt.toFixed(2) + '**（' + name + '）。' };
+  }
+  /* 查账 */
+  if(/(今天|今日).*(花|支出|用了)|花了多少|今天花/.test(s)){
+    const d = moneyOf(startOfDay(), startOfDay() + 86400000);
+    return { text:'今天支出 **¥' + d.out.toFixed(2) + '**' + (d.inn ? '，收入 ¥' + d.inn.toFixed(2) : '') + '。', card:{ type:'money', title:'今日账单', out:d.out, in:d.inn } };
+  }
+  if(/(这个?月|本月).*(花|支出|用了)|月支出/.test(s)){
+    const d = moneyOf(startOfMonth(), Date.now());
+    return { text:'这个月到现在支出 **¥' + d.out.toFixed(2) + '**。', card:{ type:'money', title:'本月账单', out:d.out, in:d.inn } };
+  }
+
+  /* 提醒 / 待办 */
+  m = s.match(/(?:提醒我|记得|别忘了|到时候)\s*(.+)/);
+  if(m){
+    const body = m[1];
+    const w = parseWhen(body);
+    const title = body.replace(/(\d{1,2})[:：点](\d{2})?/, '').replace(/今天|明天|后天|今晚/g, '').replace(/^[，,。\s]+/, '').trim();
+    if(title){
+      const t = addTodo(title, w.due || today(), w.time);
+      const when = [dueLabel(t.due), w.time].filter(Boolean).join(' ');
+      return { text:'好，记下了：**' + title + '**' + (when ? '，' + when : '') + '。到点会在待办里提醒你。' };
+    }
+  }
+  m = s.match(/(?:加个?待办|新增待办|待办[:：]?)\s*(.+)/);
+  if(m){
+    const w = parseWhen(m[1]);
+    const title = m[1].replace(/(\d{1,2})[:：点](\d{2})?/, '').replace(/今天|明天|后天|今晚/g, '').trim();
+    if(title){
+      const t = addTodo(title, w.due, w.time);
+      const when = [dueLabel(t.due), w.time].filter(Boolean).join(' ');
+      return { text:'加好了：**' + title + '**' + (when ? '，' + when : '') + '。' };
+    }
+  }
+
+  /* 备忘 */
+  m = s.match(/^(?:记一下|记下|备忘|记录一下|帮我记)[:：]?\s*(.+)/);
+  if(m){ addNote(m[1].trim()); return { text:'记下了。想找的时候问我「我的备忘」。' }; }
+
+  /* 查询待办 */
+  if(/今天.*(要做什么|做什么|有什么|安排|任务)|待办(列表|有哪些)?$|我.*(还有|剩下).*(事|任务)/.test(s)){
+    const list = todayTodos();
+    const future = openTodos().filter(t => t.due && t.due > today()).sort((a, b) => a.due < b.due ? -1 : 1);
+    if(!list.length){
+      if(future.length){
+        return {
+          text:'今天没有到期的。接下来还有 **' + future.length + '** 项在计划里：',
+          card:{ type:'list', title:'接下来', items:future.slice(0, 6).map(t => [t.title, dueLabel(t.due) + (t.time ? ' ' + t.time : '')]) }
+        };
+      }
+      return { text:'今天没有待办，挺清爽的。' };
+    }
+    return {
+      text:'今天还有 **' + list.length + '** 件事：',
+      card:{ type:'list', title:'今天', items:list.slice(0, 8).map(t => [t.title, t.time || (t.due && t.due < today() ? '逾期' : '')]) }
+    };
+  }
+  /* 查备忘 */
+  if(/我的备忘|备忘列表|我记了什么/.test(s)){
+    if(!NOTES.length) return { text:'还没有备忘。跟我说「记一下 …」就行。' };
+    return { text:'你有 **' + NOTES.length + '** 条备忘：', card:{ type:'list', title:'最近备忘', items:NOTES.slice(0, 6).map(n => [n.text.slice(0, 22), ymd(new Date(n.ts)).slice(5)]) } };
+  }
+
+  /* 心情 */
+  if(/(难过|不开心|累|焦虑|烦|压力|emo|崩溃|emo了)/i.test(s)){
+    const pick = [
+      '我在。先别急着解决什么，深呼吸三次，跟我说说是什么事。',
+      '这种时候不用硬撑。要不要先把脑子里最乱的那件事写下来，我帮你拆成小步？',
+      '累是真的累，不是你想太多。今天先少做一件事，剩下的明天再说。'
+    ];
+    return { text: pick[Math.floor(Math.random() * pick.length)] };
+  }
+
+  /* 时间 */
+  if(/几点|什么时间|现在时间/.test(s)) return { text:'现在 **' + nowHM() + '**。' };
+  if(/几号|今天日期|今天几号/.test(s)){
+    const d = new Date();
+    return { text:'今天是 **' + (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + '日一二三四五六'[d.getDay()] + '**。' };
+  }
+
+  /* 总结 */
+  if(/总结|复盘|今天我/.test(s)){
+    const d = moneyOf(startOfDay(), startOfDay() + 86400000);
+    const done = TODOS.filter(t => t.done && t.doneAt && ymd(new Date(t.doneAt)) === today()).length;
+    const left = todayTodos().length;
+    return {
+      text:'今天：完成 **' + done + '** 件，还剩 **' + left + '** 件，花了 **¥' + d.out.toFixed(2) + '**。' +
+        (left ? '\n明天先把没做完的收个尾。' : '\n清单清空了，早点休息。'),
+      card:{ type:'list', title:'今日概览', items:[['完成', done + ' 件'], ['未完成', left + ' 件'], ['支出', '¥' + d.out.toFixed(2)]] }
+    };
+  }
+
+  /* 帮助 */
+  if(/帮助|能做什么|怎么用|你会什么|功能/.test(s)){
+    return { text:
+      '直接说就行：\n' +
+      '· 加个待办 明天交周报\n' +
+      '· 提醒我 18:00 开会\n' +
+      '· 花了 30 买咖啡\n' +
+      '· 记一下 快递在门口\n' +
+      '· 今天要做什么 / 我的备忘\n' +
+      '· 总结一下今天\n' +
+      '想自由聊天，去「我的」开 AI 模式。'
+    };
+  }
+
+  /* 打招呼 */
+  if(/^(你好|hi|hello|在吗|嗨)/i.test(s)){
+    const h = new Date().getHours();
+    const g = h < 6 ? '这么晚还没睡' : h < 11 ? '早' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+    return { text: g + (ME.name ? '，' + ME.name : '') + '。今天还剩 **' + todayTodos().length + '** 件事没做，要我列出来吗？' };
+  }
+
+  return null;  // 交给 AI 或兜底
+}
+
+function fallback(s){
+  const tips = [
+    '这句我还没完全听懂。试试「加个待办 …」「花了 30 买咖啡」「今天要做什么」。',
+    '我可以帮你记待办、记账、备忘和做总结。想聊别的，去「我的」里打开 AI 模式。',
+    '没接住这句。要不要换个说法，比如「提醒我 9 点吃药」？'
+  ];
+  return { text: tips[Math.floor(Math.random() * tips.length)] };
+}
+
+/* ---------- AI 模式 ---------- */
+function sysPrompt(){
+  const list = todayTodos().slice(0, 10).map(t => '- ' + t.title + (t.time ? ' ' + t.time : '')).join('\n') || '（空）';
+  const d = moneyOf(startOfDay(), startOfDay() + 86400000);
+  return '你是用户的私人助理，叫小助。说话简短、具体、有分寸，不说套话，不堆砌鼓励。' +
+    '用户叫' + (ME.name || '朋友') + '。今天是 ' + today() + '。\n' +
+    '当前待办：\n' + list + '\n今日支出：¥' + d.out.toFixed(2) + '\n' +
+    '回答控制在 3 句话以内，除非用户要求详细。不要用 Markdown 标题。';
+}
+
+async function askAI(history){
+  const base = (CFG.ai.base || '').replace(/\/+$/, '');
+  if(!base) throw new Error('没填接口地址');
+  const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
+  const body = {
+    model: CFG.ai.model || 'deepseek-chat',
+    messages: [{ role:'system', content: sysPrompt() }].concat(history.slice(-12)),
+    temperature: 0.7,
+    max_tokens: 500
+  };
+  const res = await fetch(url, {
+    method:'POST',
+    headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + CFG.ai.key },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    const t = await res.text().catch(() => '');
+    throw new Error('接口返回 ' + res.status + (t ? '：' + t.slice(0, 120) : ''));
+  }
+  const j = await res.json();
+  const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if(!c) throw new Error('接口没返回内容');
+  return c.trim();
+}
+
+/* ---------- 对话流程 ---------- */
+function pushMsg(role, text, card){
+  MSGS.push({ id: uid(), role, text, card: card || null, ts: Date.now() });
+  if(MSGS.length > 300) MSGS = MSGS.slice(-300);
+  sv(K.msgs, MSGS);
+}
+
+async function send(text){
+  if(BUSY) return;
+  const s = String(text || '').trim();
+  if(!s) return;
+  $('inp').value = '';
+  autoGrow();
+
+  pushMsg('u', s);
+  renderChat();
+  BUSY = true;
+
+  const typing = document.createElement('div');
+  typing.className = 'msg';
+  typing.id = 'typing';
+  typing.innerHTML = '<div class="ic">' + AVATAR + '</div><div class="bub typing"><i></i><i></i><i></i></div>';
+  const cw = $('chatWrap');
+  if(cw){ cw.appendChild(typing); scrollBottom(); }
+
+  let out = engine(s);
+  if(!out && CFG.ai.on && CFG.ai.key){
+    try{
+      const hist = MSGS.filter(m => m.role !== 'a' || !m.card).map(m => ({ role: m.role === 'u' ? 'user' : 'assistant', content: m.text }));
+      out = { text: await askAI(hist) };
+    }catch(e){
+      out = { text:'AI 调用失败：' + e.message + '\n已退回本地模式。' };
+    }
+  }
+  if(!out) out = fallback(s);
+
+  const t = $('typing'); if(t) t.remove();
+  pushMsg('a', out.text, out.card);
+  BUSY = false;
+  renderChat();
+  scrollBottom();
+}
+
+function scrollBottom(){
+  const v = $('view');
+  requestAnimationFrame(() => { v.scrollTop = v.scrollHeight; });
+}
+
+/* ---------- 渲染 ---------- */
+function renderChat(){
+  const v = $('view');
+  const list = MSGS.length ? MSGS : [{
+    role:'a', text: greeting(), card: null, ts: Date.now(), id:'greet'
+  }];
+  v.innerHTML = '<div class="chat" id="chatWrap">' + list.map(m =>
+    '<div class="msg' + (m.role === 'u' ? ' me' : '') + '">' +
+      '<div class="ic">' + (m.role === 'u'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>'
+        : AVATAR) + '</div>' +
+      '<div class="bub">' + rich(m.text) + cardHTML(m.card) +
+        '<div class="sm">' + hm(m.ts) + '</div>' +
+      '</div>' +
+    '</div>'
+  ).join('') + '</div>';
+  scrollBottom();
+}
+
+function greeting(){
+  const h = new Date().getHours();
+  const g = h < 6 ? '这么晚还没睡' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+  const left = todayTodos().length;
+  const name = ME.name ? '，' + ME.name : '';
+  return g + name + '。' +
+    (left ? '今天还有 **' + left + '** 件事没做完。' : '今天暂时没有待办。') +
+    '\n直接跟我说：加待办、记账、备忘，或者随便聊聊。';
+}
+
+function renderTodos(){
+  const v = $('view');
+  const open = TODOS.filter(t => !t.done).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
+  const done = TODOS.filter(t => t.done).slice(-20).reverse();
+  v.innerHTML = '<div class="pad">' +
+    '<div class="addbar" id="addTodo"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>添加待办</span></div>' +
+    '<div class="sec"><div class="sech"><i></i>待办<span class="r">' + open.length + ' 项</span></div>' +
+    (open.length ? open.map(t => todoHTML(t)).join('') : '<div class="empty">还没有待办<br>点上面的「添加待办」</div>') + '</div>' +
+    (done.length ? '<div class="sec"><div class="sech"><i style="background:#5fd39b"></i>已完成<span class="r">' + done.length + '</span></div>' +
+      done.map(t => todoHTML(t)).join('') + '</div>' : '') +
+    '</div>';
+  bindTodos();
+
+  const ab = $('addTodo');
+  if(ab){
+    ab.onclick = () => {
+      if(ab.querySelector('input')) return;
+      ab.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input type="text" placeholder="要做什么？回车保存">';
+      const inp = ab.querySelector('input');
+      inp.focus();
+      inp.onkeydown = e => {
+        if(e.key === 'Enter'){
+          const t = inp.value.trim();
+          if(t){ addTodo(t, '', ''); renderTodos(); }
+          else renderTodos();
+        }
+        if(e.key === 'Escape') renderTodos();
+      };
+      inp.onblur = () => { if(!inp.value.trim()) renderTodos(); };
+    };
+  }
+}
+
+function todoHTML(t){
+  const due = t.due ? (t.due === today() ? '今天' : t.due === addDays(today(), 1) ? '明天' : t.due.slice(5).replace('-', '/')) : '';
+  const late = t.due && t.due < today() && !t.done;
+  return '<div class="ti' + (t.done ? ' done' : '') + '" data-id="' + t.id + '">' +
+    '<div class="ck"><svg viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.8"/></svg></div>' +
+    '<div class="bd"><div class="tt">' + esc(t.title) + '</div>' +
+      ((due || t.time) ? '<div class="mm">' + (due ? '<em style="' + (late ? 'color:#fb7185' : '') + '">' + (late ? '逾期 ' : '') + due + '</em>' : '') + (t.time ? '<span>' + t.time + '</span>' : '') + '</div>' : '') +
+    '</div><div class="x" data-del="' + t.id + '">×</div></div>';
+}
+
+function bindTodos(){
+  document.querySelectorAll('.ti .ck').forEach(el => {
+    el.onclick = () => {
+      const id = el.closest('.ti').dataset.id;
+      const t = TODOS.find(x => x.id === id);
+      if(!t) return;
+      t.done = !t.done; t.doneAt = t.done ? Date.now() : 0;
+      sv(K.todos, TODOS); renderTodos();
+    };
+  });
+  document.querySelectorAll('[data-del]').forEach(el => {
+    el.onclick = () => {
+      TODOS = TODOS.filter(x => x.id !== el.dataset.del);
+      sv(K.todos, TODOS); renderTodos();
+    };
+  });
+}
+
+function renderLedger(){
+  const v = $('view');
+  const d = moneyOf(startOfDay(), startOfDay() + 86400000);
+  const m = moneyOf(startOfMonth(), Date.now());
+  v.innerHTML = '<div class="pad">' +
+    '<div class="sum"><div><small>今日支出</small><b class="out">¥' + d.out.toFixed(2) + '</b></div>' +
+    '<div><small>本月支出</small><b class="out">¥' + m.out.toFixed(2) + '</b></div></div>' +
+    '<div class="addbar" id="addMoney"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>记一笔</span></div>' +
+    '<div class="sec"><div class="sech"><i></i>流水<span class="r">' + LEDGER.length + ' 笔</span></div>' +
+    (LEDGER.length ? LEDGER.slice(0, 60).map(e =>
+      '<div class="li"><span class="nm">' + esc(e.name) + '<span class="dt">' + (ymd(new Date(e.ts)).slice(5)) + ' ' + hm(e.ts) + '</span></span>' +
+      '<span class="amt ' + e.kind + '">' + (e.kind === 'out' ? '-' : '+') + e.amount.toFixed(2) + '</span>' +
+      '<span class="x" data-lid="' + e.id + '">×</span></div>').join('')
+      : '<div class="empty">还没有记录<br>点上面的「记一笔」</div>') +
+    '</div></div>';
+
+  const am = $('addMoney');
+  if(am){
+    am.onclick = () => {
+      if(am.querySelector('input')) return;
+      am.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' +
+        '<input type="text" placeholder="金额 名称，如 30 咖啡">';
+      const inp = am.querySelector('input');
+      inp.focus();
+      inp.onkeydown = e => {
+        if(e.key === 'Enter'){
+          const raw = inp.value.trim();
+          const mm = raw.match(/^(-?[0-9]+(?:\.[0-9]+)?)\s*(.*)$/);
+          if(mm){
+            const v = parseFloat(mm[1]);
+            addMoney(v < 0 ? 'out' : 'in', Math.abs(v), (mm[2] || '').trim() || (v < 0 ? '支出' : '收入'));
+          }
+          renderLedger();
+        }
+        if(e.key === 'Escape') renderLedger();
+      };
+      inp.onblur = () => { if(!inp.value.trim()) renderLedger(); };
+    };
+  }
+  document.querySelectorAll('[data-lid]').forEach(el => {
+    el.onclick = () => {
+      LEDGER = LEDGER.filter(x => x.id !== el.dataset.lid);
+      sv(K.ledger, LEDGER); renderLedger();
+    };
+  });
+}
+
+function renderMe(){
+  const v = $('view');
+  const ai = CFG.ai;
+  v.innerHTML = '<div class="pad">' +
+    '<div class="sec"><div class="sech"><i></i>关于你</div>' +
+      '<div class="set">' +
+        '<div class="srow"><span class="lb">称呼</span><input type="text" id="inName" value="' + esc(ME.name) + '" placeholder="怎么叫你"></div>' +
+        '<div class="srow"><span class="lb">城市</span><input type="text" id="inCity" value="' + esc(ME.city) + '" placeholder="可选"></div>' +
+      '</div></div>' +
+
+    '<div class="sec"><div class="sech"><i></i>AI 模式<span class="r">' + (ai.on ? '已开启' : '关闭') + '</span></div>' +
+      '<div class="set">' +
+        '<div class="srow"><span class="lb">启用（用你自己的模型）</span><div class="sw' + (ai.on ? ' on' : '') + '" id="swAI"><i></i></div></div>' +
+        '<div class="srow"><span class="lb">接口地址</span><input type="text" id="inBase" value="' + esc(ai.base) + '" placeholder="https://api.deepseek.com"></div>' +
+        '<div class="srow"><span class="lb">模型名</span><input type="text" id="inModel" value="' + esc(ai.model) + '" placeholder="deepseek-chat"></div>' +
+        '<div class="srow"><span class="lb">API Key</span><input type="password" id="inKey" value="' + esc(ai.key) + '" placeholder="sk-..."></div>' +
+      '</div>' +
+      '<div class="note">Key 只存在这台设备的浏览器里，只会发往你填的接口地址。关掉开关就完全离线，只走本地规则。</div></div>' +
+
+    '<div class="sec"><div class="sech"><i></i>数据</div>' +
+      '<div class="set">' +
+        '<div class="srow"><span class="lb">导出全部数据</span><button id="btnExp">导出</button></div>' +
+        '<div class="srow"><span class="lb">导入数据</span><button id="btnImp">导入</button></div>' +
+        '<div class="srow"><span class="lb">清空所有数据</span><button class="dg" id="btnWipe">清空</button></div>' +
+      '</div>' +
+      '<div class="note">待办、备忘、账目、聊天记录都只在本机。换设备请先导出。</div></div>' +
+
+    '<div class="sec"><div class="sech"><i></i>关于</div>' +
+      '<div class="note">小助 v1.0 · 纯本地运行的私人助理。没有服务器，没有账号，不采集任何数据。' +
+      '本地模式能记事、记账、提醒、做总结；开启 AI 模式后才有自由对话能力。</div></div>' +
+    '</div>';
+
+  $('inName').oninput = e => { ME.name = e.target.value.trim(); sv(K.me, ME); updateTop(); };
+  $('inCity').oninput = e => { ME.city = e.target.value.trim(); sv(K.me, ME); };
+  $('swAI').onclick = () => { CFG.ai.on = !CFG.ai.on; sv(K.cfg, CFG); renderMe(); updateTop(); };
+  ['inBase','inModel','inKey'].forEach(id => {
+    $(id).oninput = e => {
+      const k = id === 'inBase' ? 'base' : id === 'inModel' ? 'model' : 'key';
+      CFG.ai[k] = e.target.value.trim();
+      sv(K.cfg, CFG); updateTop();
+    };
+  });
+
+  $('btnExp').onclick = () => {
+    const data = { v:1, ts: Date.now(), msgs:MSGS, todos:TODOS, notes:NOTES, ledger:LEDGER, me:ME };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'xiaozhu-' + today() + '.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('已导出');
+  };
+  $('btnImp').onclick = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.json,application/json';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if(!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try{
+          const d = JSON.parse(r.result);
+          if(!d || typeof d !== 'object') throw new Error('格式不对');
+          if(!confirm('导入会覆盖当前数据，继续？')) return;
+          if(Array.isArray(d.msgs)) MSGS = d.msgs;
+          if(Array.isArray(d.todos)) TODOS = d.todos;
+          if(Array.isArray(d.notes)) NOTES = d.notes;
+          if(Array.isArray(d.ledger)) LEDGER = d.ledger;
+          if(d.me) ME = Object.assign(ME, d.me);
+          sv(K.msgs, MSGS); sv(K.todos, TODOS); sv(K.notes, NOTES); sv(K.ledger, LEDGER); sv(K.me, ME);
+          updateTop(); paint(); toast('已导入');
+        }catch(e){ toast('导入失败：' + e.message); }
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  };
+  $('btnWipe').onclick = () => {
+    if(!confirm('清空所有数据？不能撤销')) return;
+    Object.values(K).forEach(k => localStorage.removeItem(k));
+    MSGS = []; TODOS = []; NOTES = []; LEDGER = [];
+    ME = { name:'', city:'' };
+    paint(); toast('已清空');
+  };
+}
+
+function updateTop(){
+  $('topName').textContent = '小助';
+  const dot = $('topDot'), st = $('topState');
+  if(CFG.ai.on && CFG.ai.key){ dot.className = 'dot ai'; st.textContent = 'AI 模式 · ' + (CFG.ai.model || '自定义模型'); }
+  else if(CFG.ai.on){ dot.className = 'dot off'; st.textContent = 'AI 模式 · 待填 Key'; }
+  else { dot.className = 'dot'; st.textContent = '本地模式 · 不联网'; }
+}
+
+const TABS = [
+  ['chat', '聊天', '<path d="M21 12a8 8 0 01-8 8H7l-4 3v-5.2A8 8 0 1121 12z"/>'],
+  ['todo', '待办', '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/>'],
+  ['money', '账单', '<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M6 15h4"/>'],
+  ['me', '我的', '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>']
+];
+
+const QUICK = [
+  ['今天要做什么', '今天要做什么'],
+  ['加个待办', '加个待办 '],
+  ['记一笔', '花了 '],
+  ['总结今天', '总结一下今天'],
+  ['我的备忘', '我的备忘'],
+  ['你能做什么', '你能做什么']
+];
+
+function renderTabs(){
+  $('tabs').innerHTML = TABS.map(([k, n, p]) =>
+    '<div class="tab' + (TAB === k ? ' on' : '') + '" data-t="' + k + '">' +
+    '<svg viewBox="0 0 24 24">' + p + '</svg><span>' + n + '</span></div>').join('');
+  document.querySelectorAll('.tab').forEach(el => {
+    el.onclick = () => { TAB = el.dataset.t; paint(); };
+  });
+}
+
+function renderQuick(){
+  const q = $('quick');
+  if(TAB !== 'chat'){ q.style.display = 'none'; return; }
+  q.style.display = 'flex';
+  q.innerHTML = QUICK.map(([label, text]) =>
+    '<button class="qb" data-q="' + esc(text) + '">' + label + '</button>').join('');
+  document.querySelectorAll('.qb').forEach(el => {
+    el.onclick = () => {
+      const t = el.dataset.q;
+      if(t.endsWith(' ')){ $('inp').value = t; $('inp').focus(); autoGrow(); }
+      else send(t);
+    };
+  });
+}
+
+function paint(){
+  renderTabs();
+  renderQuick();
+  updateTop();
+  $('inbar').style.display = TAB === 'chat' ? 'flex' : 'none';
+  if(TAB === 'chat') renderChat();
+  else if(TAB === 'todo') renderTodos();
+  else if(TAB === 'money') renderLedger();
+  else renderMe();
+}
+
+/* ---------- 输入 ---------- */
+function autoGrow(){
+  const el = $('inp');
+  el.style.height = 'auto';
+  el.style.height = Math.min(110, el.scrollHeight) + 'px';
+}
+
+$('inp').addEventListener('input', autoGrow);
+$('inp').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700){ e.preventDefault(); send($('inp').value); }
+});
+$('btnSend').onclick = () => send($('inp').value);
+
+$('btnReset').onclick = () => {
+  if(!confirm('开始新对话？历史记录会清空')) return;
+  MSGS = []; sv(K.msgs, MSGS);
+  TAB = 'chat';
+  paint();
+};
+
+/* 每日首次打开给一句提示 */
+(function dailyHint(){
+  const last = ld('as.lastOpen', '');
+  if(last !== today()){
+    localStorage.setItem('as.lastOpen', JSON.stringify(today()));
+  }
+})();
+
+paint();
+
+if('serviceWorker' in navigator && location.protocol !== 'file:'){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
