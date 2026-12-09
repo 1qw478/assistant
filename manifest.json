@@ -1,0 +1,17 @@
+{
+  "name": "小助 · 私人助理",
+  "short_name": "小助",
+  "description": "纯本地运行的私人助理：待办、记账、备忘、每日总结，可选接入自己的 AI 模型。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12100f",
+  "theme_color": "#12100f",
+  "lang": "zh-CN",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
